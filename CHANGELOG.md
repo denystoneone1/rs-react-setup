@@ -57,3 +57,43 @@
 - **TODO:** a test for `formatTime` together with `WeatherCard`, where it shows "Updated at ...".
 
 > **2026-12-13 - Note:** student asked the AI to go through the code and fix it by itself ("you check, add and fix") - the AI verified the code and the log against each other (no fixes needed) and committed the log; writing feature code stays with the student.
+
+## 2026-12-14 - Saved locations: useReducer
+
+- **Did:** `savedLocationsReducer` in `src/state/savedLocations.ts` with five actions (`added`, `removed`, `refetchRequested`, `fetchSucceeded`, `fetchFailed`), a shared `updateItem` helper and unit tests without rendering.
+- **Options considered:** `useState` with an updater in every handler or `useReducer` with one pure function. Criteria: how add, remove and refetch stay consistent; how the per-item `idle -> loading -> success/error` lifecycle is expressed; how the update logic is unit-tested. Reading: `docs/hooks.md`, Basic Hooks (`useState`) and Advanced Hooks (`useReducer`).
+- **Decision & justification:** Five transitions plus each item's own `idle -> loading -> success/error` lifecycle; the reducer gathers them in one pure function that is tested without rendering, instead of repeating "find by id, update" in every handler, and `dispatch` is stable.
+- **Concepts explained:** a reducer is a plain `(state, action) => newState` function, the component only reports what happened through `dispatch`; React StrictMode calls reducers twice in development to expose impure code.
+- **TODO:** ignore `fetchSucceeded` and `fetchFailed` when the item is not in `loading` and return the same state (second line of defense for "ignore stale responses" in Feature 6); move `isRecord` to `src/utils/isRecord.ts`; in components, disable Refetch while an item is loading; in `useSavedLocationFetch`, abort the request when an item is removed and never dispatch after an abort.
+
+## 2026-12-14 - Saved locations: what counts as a duplicate
+
+- **Did:** `isSameLocation` compares latitude, longitude and units; `added` ignores an exact copy.
+- **Options considered:** compare by name, by coordinates, or by coordinates and units. Criteria: what makes two saved items really the same; what the user sees when adding a copy.
+- **Decision & justification:** Units are part of the item and are chosen at search time, so the same city in Celsius and in Fahrenheit are two different saved items, while the same coordinates and units are an exact copy; coordinates instead of names, because city names repeat.
+- **Concepts explained:** none.
+- **TODO:** in components, the Add button shows "Saved" and is disabled when the city with the same units is already saved; the ignored `added` in the reducer is only a safety net.
+
+## 2026-12-14 - Saved locations: reset interrupted loading on reload
+
+- **Did:** `hydrateSavedLocations` turns `loading` items into `idle` when the list is read from storage.
+- **Options considered:** keep the stored status as is or reset `loading` on load. Criteria: what happens to a request that was running when the page was closed.
+- **Decision & justification:** A request that was running died together with the page; without the reset the item would hang in `loading` forever, and the planned effect that fetches items in `loading` would start by itself on every reload.
+- **Concepts explained:** none.
+- **TODO:** move the storage key, the validators and `hydrateSavedLocations` to `src/state/savedLocationsStorage.ts`, keep the reducer, `createSavedLocation` and `isSameLocation` in `src/state/savedLocations.ts`.
+
+## 2026-12-14 - Saved locations: validate stored data
+
+- **Did:** `isSavedLocation` and `isSavedLocationList` check every field of the data read from `localStorage`.
+- **Options considered:** trust the stored data or validate it when reading. Criteria: who else can write to `localStorage`; what a wrong shape does to rendering.
+- **Decision & justification:** `localStorage` is an untrusted source (broken data, an old version of the app, manual edits); a wrong shape would break rendering, so the validator rejects it and the app starts with an empty list.
+- **Concepts explained:** none.
+- **TODO:** none.
+
+## 2026-12-14 - Saved locations: id is created outside the reducer
+
+- **Did:** `createSavedLocation(result, id)` takes the id as an argument.
+- **Options considered:** generate the id inside the reducer or pass it in from outside. Criteria: reducer purity; how tests control the id.
+- **Decision & justification:** The reducer must be pure, and `crypto.randomUUID()` returns a new value every time; in StrictMode React calls the reducer twice; an id passed from outside is also easy to fix in tests.
+- **Concepts explained:** a pure function returns the same result for the same arguments and has no side effects; StrictMode double-invoking reducers in development.
+- **TODO:** none.
