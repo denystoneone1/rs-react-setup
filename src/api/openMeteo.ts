@@ -1,4 +1,5 @@
 import type { Coordinates, GeoLocation, Units, WeatherResult, WeatherSnapshot } from '../types';
+import { isRecord } from '../utils/isRecord';
 import { fahrenheitToCelsius } from '../utils/weather';
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -22,10 +23,6 @@ export function isAbortError(error: unknown): boolean {
 
 export function getErrorMessage(error: unknown): string {
   return error instanceof WeatherApiError ? error.message : UNKNOWN_ERROR;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 async function requestJson(url: string, signal?: AbortSignal): Promise<unknown> {
