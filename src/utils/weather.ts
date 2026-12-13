@@ -36,7 +36,7 @@ export function describeWeatherCode(code: number): string {
 }
 
 export function fahrenheitToCelsius(value: number): number {
-  return Math.round((((value - 32) * 5) / 9) * 10) / 10;
+  return ((value - 32) * 5) / 9;
 }
 
 export function celsiusToFahrenheit(value: number): number {
