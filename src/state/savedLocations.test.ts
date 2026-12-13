@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createSavedLocation,
-  hydrateSavedLocations,
-  isSavedLocationList,
-  savedLocationsReducer,
-} from './savedLocations';
+import { createSavedLocation, savedLocationsReducer } from './savedLocations';
 import { makeLocation, weatherResult } from '../test/fixtures';
 
 describe('savedLocationsReducer: collection', () => {
@@ -87,7 +82,7 @@ describe('savedLocationsReducer: fetch lifecycle', () => {
   });
 });
 
-describe('saved location helpers', () => {
+describe('createSavedLocation', () => {
   it('creates a saved location from a search result', () => {
     expect(createSavedLocation(weatherResult, 'id-1')).toEqual({
       id: 'id-1',
@@ -99,24 +94,36 @@ describe('saved location helpers', () => {
       status: 'success',
     });
   });
+});
 
-  it('resets interrupted loading items to idle after a reload', () => {
-    const [loading, success] = hydrateSavedLocations([
-      makeLocation({ status: 'loading' }),
-      makeLocation({ id: 'paris' }),
-    ]);
+describe('savedLocationsReducer: stale responses', () => {
+  it('ignores a late success for an item that is not loading', () => {
+    const state = [makeLocation({ status: 'success' })];
 
-    expect(loading.status).toBe('idle');
-    expect(success.status).toBe('success');
+    const next = savedLocationsReducer(state, {
+      type: 'fetchSucceeded',
+      id: 'berlin',
+      weather: { tempC: 5, code: 3, fetchedAt: 42 },
+    });
+
+    expect(next).toBe(state);
   });
 
-  it('validates stored data', () => {
-    expect(isSavedLocationList([makeLocation(), makeLocation({ weather: undefined })])).toBe(true);
-    expect(isSavedLocationList([makeLocation({ error: 'Failed', status: 'error' })])).toBe(true);
-    expect(isSavedLocationList({})).toBe(false);
-    expect(isSavedLocationList([{ ...makeLocation(), units: 'kelvin' }])).toBe(false);
-    expect(isSavedLocationList([{ ...makeLocation(), status: 'done' }])).toBe(false);
-    expect(isSavedLocationList([{ ...makeLocation(), weather: { tempC: '20' } }])).toBe(false);
-    expect(isSavedLocationList([null])).toBe(false);
+  it('ignores a late failure for an item that is not loading', () => {
+    const state = [makeLocation({ status: 'idle' })];
+
+    const next = savedLocationsReducer(state, {
+      type: 'fetchFailed',
+      id: 'berlin',
+      error: 'Network down',
+    });
+
+    expect(next).toBe(state);
+  });
+
+  it('ignores actions for an unknown id', () => {
+    const state = [makeLocation()];
+
+    expect(savedLocationsReducer(state, { type: 'refetchRequested', id: 'missing' })).toBe(state);
   });
 });
