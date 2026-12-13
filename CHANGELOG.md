@@ -97,3 +97,11 @@
 - **Decision & justification:** The reducer must be pure, and `crypto.randomUUID()` returns a new value every time; in StrictMode React calls the reducer twice; an id passed from outside is also easy to fix in tests.
 - **Concepts explained:** a pure function returns the same result for the same arguments and has no side effects; StrictMode double-invoking reducers in development.
 - **TODO:** none.
+
+## 2026-12-14 - Saved locations: review fixes
+
+- **Did:** `isRecord` moved to `src/utils/isRecord.ts` and shared by the API client and the storage validators; `fetchSucceeded` and `fetchFailed` are ignored when the item is not in `loading` (`finishFetch`), and `updateItem` returns the same state for an unknown id; the storage key, the validators and `hydrateSavedLocations` moved to `src/state/savedLocationsStorage.ts`, the reducer, `createSavedLocation` and `isSameLocation` stay in `src/state/savedLocations.ts`.
+- **Options considered:** keep a copy of `isRecord` in each module or share one; rely only on aborting requests in effects or also guard in the reducer; keep state and storage code in one module or split them. Criteria: duplication; whether a late response can still change an item; one responsibility per module.
+- **Decision & justification:** One shared `isRecord` instead of two copies; the main protection against late responses stays in the effects (an item leaves `loading` only by its own response or by removal, Refetch is disabled while loading, cleanup aborts the request and nothing is dispatched after an abort), and the reducer guard is a cheap second line that is tested without rendering and directly covers "ignore stale responses" from Feature 6; storage code is split from the reducer, because the module did two jobs.
+- **Concepts explained:** returning the same state reference when nothing changes, so React can skip the update; checking that with `toBe` instead of `toEqual`.
+- **TODO:** disabled Refetch while loading and abort on removal are still to be built in components and `useSavedLocationFetch`.
