@@ -36,6 +36,14 @@ describe('findCity', () => {
     );
   });
 
+  it('throws a readable error when the first result is broken', async () => {
+    mockFetch(() => jsonResponse({ results: [{ name: 'Berlin' }] }));
+
+    await expect(findCity('Berlin')).rejects.toThrow('returned unexpected data');
+  });
+});
+
+describe('request errors', () => {
   it('throws a readable error when the network fails', async () => {
     mockFetch(() => Promise.reject(new TypeError('Failed to fetch')));
 

@@ -55,15 +55,20 @@ async function requestJson(url: string, signal?: AbortSignal): Promise<unknown> 
 export async function findCity(name: string, signal?: AbortSignal): Promise<GeoLocation> {
   const params = new URLSearchParams({ name, count: '1', language: 'en', format: 'json' });
   const data = await requestJson(`${GEOCODING_URL}?${params.toString()}`, signal);
-  const first: unknown = isRecord(data) && Array.isArray(data.results) ? data.results[0] : null;
+  const results: unknown[] = isRecord(data) && Array.isArray(data.results) ? data.results : [];
 
+  if (results.length === 0) {
+    throw new WeatherApiError(`City "${name}" was not found. Check the spelling and try again.`);
+  }
+
+  const first = results[0];
   if (
     !isRecord(first) ||
     typeof first.name !== 'string' ||
     typeof first.latitude !== 'number' ||
     typeof first.longitude !== 'number'
   ) {
-    throw new WeatherApiError(`City "${name}" was not found. Check the spelling and try again.`);
+    throw new WeatherApiError(INVALID_RESPONSE_ERROR);
   }
 
   return {
