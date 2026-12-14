@@ -169,3 +169,27 @@
 - **Decision & justification:** Search is disabled while loading, so a second press cannot start a parallel search: while there is no answer the form cannot be submitted again; the validation message stays until the next submit with a non-empty city, because it explains why the last submit did nothing, and clearing it on every keystroke would add extra logic to `onChange`.
 - **Concepts explained:** a test should fail when the behavior it names is broken (an uncontrolled input would also show typed text); implicit submission with Enter does nothing when the form's submit button is disabled.
 - **TODO:** `useWeatherSearch` still needs its own cleanup (abort on unmount and on a new search); the disabled button does not replace it.
+
+## 2026-12-14 - useWeatherSearch: search through an effect
+
+- **Did:** `src/hooks/useWeatherSearch.ts` keeps the last `request` (with an increasing `id`) and the last `outcome` (with the `requestId` it answers); the effect runs `searchCityWeather` for every new request and aborts it in cleanup; `loading` is derived, not stored; tests with `renderHook` cover idle, loading, success, error, a stale response from a previous search, abort on unmount and a repeated search for the same city, using a `deferred` promise helper in `src/test/deferred.ts`.
+- **Options considered:** one state with a status that the effect switches to `loading`, or `request` and `outcome` linked by an id with a derived status; protect against stale responses with abort and an `aborted` check, with a request id, or with both; keep the old result while a new search loads or show only the current request; wrap `search` in `useCallback` or not. Criteria: synchronous `setState` in an effect; whether status and data can drift apart; what happens when an old response arrives after a new search; what the user sees under a new query. Reading: `docs/hooks.md`, Basic Hooks (`useEffect`).
+- **Decision & justification:** `loading` is not stored but derived (a new request has no outcome with the same id yet), so the effect never calls `setState` synchronously and the status cannot drift apart from the data; `requestId` links a result to its request, the derived `loading` and the protection against showing a foreign answer rely on it, while the `aborted` check stops a stale response from overwriting the fresh outcome (in the experiment without it the old city was not shown, but the fresh result was lost and the hook hung in `loading`); the old result is not kept during a new search, because Berlin under the query "Paris" is misleading, so the state of the current request is always shown; `useCallback` gives `search` a stable reference that can go into effect dependencies and `memo` components without extra reruns, and it has no dependencies thanks to the functional `setRequest`.
+- **Concepts explained:** a test should fail when the guarded code is removed (checked by temporarily removing the `aborted` check: the stale-response test failed); a stable function reference only matters when something compares it (effect dependencies, `memo`).
+- **TODO:** a test for a stale error (a rejected `deferred` after abort, line 39).
+
+## 2026-12-14 - WeatherCard and status messages
+
+- **Did:** `src/components/WeatherCard.tsx` shows the name, country, temperature in the given units, the weather description and "Updated at ..." and renders actions passed as `children`; `src/components/StatusMessage.tsx` exports `Loader` (an `<output>` with the `status` role) and `ErrorMessage` (`role="alert"`); `WeatherCard` tests cover metric and imperial output, the update time and the actions.
+- **Options considered:** pass actions as `children` or as props such as `onAdd` and `onRemove`. Criteria: which actions each place needs; whether the card stays a pure display component.
+- **Decision & justification:** The card does not know its actions: the search result has Save, a saved city has Refetch and Remove; with `children` it stays a display component, without a prop for every button.
+- **Concepts explained:** `<output>` has the implicit `status` role, so screen readers announce its text.
+- **TODO:** tests for `Loader` and `ErrorMessage`; the file name `StatusMessage.tsx` does not match its exports; a check that the country line is not rendered without `country`.
+
+## 2026-12-14 - Search hook and status messages: review fixes
+
+- **Did:** a test checks that a stale error from a previous search is ignored (`deferred` got a `reject`, the slow/fast setup moved to `mockSlowThenFast`); `StatusMessage.tsx` was split into `Loader.tsx` and `ErrorMessage.tsx`, each with a test by role (`status`, `alert`); a `WeatherCard` test checks that no country line is rendered without `country`.
+- **Options considered:** none; these close the TODOs of the two previous entries.
+- **Decision & justification:** Unresolved (not student's call) - review fixes, no separate decision was asked.
+- **Concepts explained:** none.
+- **TODO:** none.
