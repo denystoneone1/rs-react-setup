@@ -145,3 +145,19 @@
 - **Decision & justification:** Split, following the review remark; no separate justification was asked for this small fix.
 - **Concepts explained:** an error thrown in an effect during `renderHook` is rethrown from the render and also reported through `console.error`.
 - **TODO:** none.
+
+## 2026-12-14 - SearchBar: state, submit and units selector
+
+- **Did:** decided how `SearchBar` works; not implemented yet.
+- **Options considered:** keep the text and units inside `SearchBar` or lift them to the parent; one submit callback or a callback per change; `<form onSubmit>` or `onClick` on the button; `<select>`, a radio group or toggle buttons for units; refetch when units change or only on Search. Criteria: who needs the values and when; what is easy to check in a test; Enter and screen readers; accessible name, keyboard, `getByRole`; the task phrase "the chosen units apply to this search". Reading: React "Sharing State Between Components" and `<input>`, `docs/hooks.md` Basic Hooks (`useState`), RTL queries by role.
+- **Decision & justification:** Text and units live inside `SearchBar`, because the parent needs them only at submit time and lifting them would re-render the parent on every keystroke; one callback `onSearch(city, units)` that passes the trimmed city and the units on submit, so a test only checks one call with the right arguments; `<form onSubmit>` with `preventDefault`, so Enter in the field works by itself, and the form is wrapped in `<search>` so screen readers see a search landmark; a `<select>` labelled "Units", because it has an accessible name at once, arrow keys work out of the box and a test finds it with `getByRole('combobox', { name: 'Units' })`; units apply only on Search: they are chosen before a search and belong to that search, switching the selector alone refetches nothing.
+- **Concepts explained:** lifting state up re-renders the parent; the `<search>` element gives the search landmark role.
+- **TODO:** implement `SearchBar` and its tests; empty input after `trim()` shows "Please enter a city name." and sends no request.
+
+## 2026-12-14 - SearchBar: the search landmark in tests
+
+- **Did:** decided how tests treat the `<search>` wrapper; not implemented yet.
+- **Options considered:** keep `<search>` and not query the landmark in tests; `<form role="search">`; `<search role="search">`. Criteria: React Testing Library (aria-query 5.3.0) does not map `<search>` to the `search` role, so `getByRole('search')` does not find it; whether the linter accepts an explicit role.
+- **Decision & justification:** Keep `<search>` and do not query the landmark in tests: an explicit role breaks the linter in both places (`prefer-tag-over-role` on the form, `no-redundant-roles` on `<search>`), and tests find the field with `getByRole('searchbox', { name: 'City' })`.
+- **Concepts explained:** RTL computes roles through aria-query, which can lag behind browsers; `<input type="search">` has the `searchbox` role.
+- **TODO:** none.
