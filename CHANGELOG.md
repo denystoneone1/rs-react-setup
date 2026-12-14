@@ -182,7 +182,7 @@
 
 - **Did:** `src/components/WeatherCard.tsx` shows the name, country, temperature in the given units, the weather description and "Updated at ..." and renders actions passed as `children`; `src/components/StatusMessage.tsx` exports `Loader` (an `<output>` with the `status` role) and `ErrorMessage` (`role="alert"`); `WeatherCard` tests cover metric and imperial output, the update time and the actions.
 - **Options considered:** pass actions as `children` or as props such as `onAdd` and `onRemove`. Criteria: which actions each place needs; whether the card stays a pure display component.
-- **Decision & justification:** The card does not know its actions: the search result has Save, a saved city has Refetch and Remove; with `children` it stays a display component, without a prop for every button.
+- **Decision & justification:** The card does not know its actions: the search result passes its Save button as `children`, so the card stays a display component without a prop for every button.
 - **Concepts explained:** `<output>` has the implicit `status` role, so screen readers announce its text.
 - **TODO:** tests for `Loader` and `ErrorMessage`; the file name `StatusMessage.tsx` does not match its exports; a check that the country line is not rendered without `country`.
 
@@ -193,3 +193,11 @@
 - **Decision & justification:** Unresolved (not student's call) - review fixes, no separate decision was asked.
 - **Concepts explained:** none.
 - **TODO:** none.
+
+## 2026-12-14 - Saved locations list and per-item refetch
+
+- **Did:** `src/components/SavedLocations.tsx` renders the list or an empty state; `src/components/SavedLocationItem.tsx` shows one saved city with a units badge, "No weather data yet." without cached weather, a `Loader` and an `ErrorMessage` inside the item, and Refetch (disabled while loading) and Remove buttons labelled with the city and units; `src/hooks/useSavedLocationFetch.ts` runs the request in an effect when the item is in `loading` and aborts it in cleanup; tests with a `useReducer` harness cover the empty state, the list, removal, abort on removal, refetch in the item's own units and a readable error with the cached weather kept and a clean console.
+- **Options considered:** one effect per list item or one hook in the parent that manages all requests; reuse `WeatherCard` for a saved item or keep separate markup; pass `dispatch` down or callbacks such as `onRemove` and `onRefetch`; keep the response handling of `useWeatherSearch` and `useSavedLocationFetch` duplicated or extract it. Criteria: how removing one item aborts only its own request; optional props piling up in `WeatherCard`; how many callbacks the item needs; whether the effect reruns; duplication (DRY).
+- **Decision & justification:** One effect per item: each item owns its request, when it is removed it unmounts and the effect cleanup aborts its request by itself, and requests for different cities run independently, while one hook in the parent would have to keep a map of controllers by id and abort a request on removal by hand; separate markup on purpose: a list item is compact (units badge, "No weather data yet.", loader and error inside, its own button labels), and moving all that into `WeatherCard` would fill it with optional props; keep `dispatch`, because the item drives the whole loading cycle (`refetchRequested`, `fetchSucceeded`, `fetchFailed`, `removed`), which would be four callback props, and `dispatch` is stable and does not rerun the effect; extract the shared response handling, because both hooks handle the answer the same way (the `aborted` check, `isAbortError`, `getErrorMessage`) and differ only in the request and in what they do with the result.
+- **Concepts explained:** an effect inside a list item is cleaned up when the item unmounts, so removing one item aborts only its own request.
+- **TODO:** extract the shared handling into one function (planned as `settleRequest(request, signal, onSuccess, onError)` in `openMeteo.ts`); after that the abort branch of the error handler is covered by the "ignores a stale error" test of `useWeatherSearch`.
