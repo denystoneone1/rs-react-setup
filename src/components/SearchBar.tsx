@@ -1,14 +1,11 @@
 import { useId, useState } from 'react';
 import type { ChangeEvent, SubmitEvent } from 'react';
 import type { Units } from '../types';
+import { isUnits } from '../utils/isUnits';
 
 interface SearchBarProps {
   isLoading: boolean;
   onSearch: (city: string, units: Units) => void;
-}
-
-function isUnits(value: string): value is Units {
-  return value === 'metric' || value === 'imperial';
 }
 
 interface UnitsSelectProps {
@@ -53,7 +50,7 @@ export function SearchBar({ isLoading, onSearch }: SearchBarProps) {
 
   return (
     <search>
-      <form className="search-bar" noValidate onSubmit={handleSubmit}>
+      <form className="search-bar" onSubmit={handleSubmit}>
         <div className="search-bar__row">
           <label className="search-bar__field">
             <span className="search-bar__label">City</span>

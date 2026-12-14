@@ -1,5 +1,6 @@
 import type { SavedLocation, Status, WeatherSnapshot } from '../types';
 import { isRecord } from '../utils/isRecord';
+import { isUnits } from '../utils/isUnits';
 
 export const SAVED_LOCATIONS_KEY = 'weather-dashboard:saved-locations';
 
@@ -25,7 +26,7 @@ export function isSavedLocation(value: unknown): value is SavedLocation {
     typeof value.name === 'string' &&
     typeof value.latitude === 'number' &&
     typeof value.longitude === 'number' &&
-    (value.units === 'metric' || value.units === 'imperial') &&
+    isUnits(value.units) &&
     STATUSES.some((status) => status === value.status) &&
     (value.weather === undefined || isWeatherSnapshot(value.weather)) &&
     (value.error === undefined || typeof value.error === 'string')
