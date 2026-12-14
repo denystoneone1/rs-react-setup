@@ -105,3 +105,43 @@
 - **Decision & justification:** One shared `isRecord` instead of two copies; the main protection against late responses stays in the effects (an item leaves `loading` only by its own response or by removal, Refetch is disabled while loading, cleanup aborts the request and nothing is dispatched after an abort), and the reducer guard is a cheap second line that is tested without rendering and directly covers "ignore stale responses" from Feature 6; storage code is split from the reducer, because the module did two jobs.
 - **Concepts explained:** returning the same state reference when nothing changes, so React can skip the update; checking that with `toBe` instead of `toEqual`.
 - **TODO:** disabled Refetch while loading and abort on removal are still to be built in components and `useSavedLocationFetch`.
+
+## 2026-12-14 - useLocalStorage: generic hook with an outside validator
+
+- **Did:** decided the shape of the hook: `useLocalStorage<T>(key, initialValue, isValid?)`; not implemented yet.
+- **Options considered:** a generic hook that stores any value while the caller validates, or a hook that takes a validator as a parameter. Criteria: Feature 5 asks for a reusable hook; stored data must be checked; who is responsible for the check. Reading: `docs/hooks.md`, Custom Hooks.
+- **Decision & justification:** A generic `useLocalStorage<T>(key, initialValue, isValid?)` with the validator passed from outside: the hook knows nothing about weather and works for any key, only the calling code knows the shape of the data, so it passes a type guard, and with broken or foreign data the hook returns `initialValue`.
+- **Concepts explained:** none.
+- **TODO:** implement the hook and its tests.
+
+## 2026-12-14 - useLocalStorage: the hook only writes, the reducer owns the state
+
+- **Did:** revised the shape of persistence: `useLocalStorage(key, value)` writes every new value in an effect, and `readStorage(key, fallback, isValid)` reads the initial value in the lazy initializer of `useReducer` together with `hydrateSavedLocations`; `isValid` is required. Replaces the signature `useLocalStorage<T>(key, initialValue, isValid?)` from the previous entry. Not implemented yet.
+- **Options considered:** A: the hook keeps the value in its own `useState` and returns `[value, setValue]`, so the list lives both in the reducer and in the hook and an effect copies one into the other; B: the hook only saves, the initial value is read once by a plain function in the lazy initializer of `useReducer`. Criteria: one source of truth; extra copying and renders; how `JSON.parse` output becomes `T` without a cast.
+- **Decision & justification:** B: the reducer stays the single source of truth, with no copying and no extra render; `isValid` is required so there is no `as T`.
+- **Concepts explained:** lazy initialization (`useState(() => ...)`, the third argument of `useReducer`) runs only on the first render; two sources of truth for the same data need syncing and can drift apart.
+- **TODO:** implement `readStorage`, `useLocalStorage` and their tests.
+
+## 2026-12-14 - Persistence: file layout and the useSavedLocations hook
+
+- **Did:** decided the layout: `readStorage` lives in `useLocalStorage.ts` next to the hook; a new hook `useSavedLocations` holds `useReducer` with a lazy initializer that calls `readStorage` and `hydrateSavedLocations`, saves through `useLocalStorage` and returns `[locations, dispatch]`. Not implemented yet.
+- **Options considered:** keep `useReducer` and its initializer in the component or move them into a separate hook; keep `readStorage` apart from the hook or in the same file; suppress the write on the first mount or keep it. Criteria: Feature 5 asks for persistence in a reusable custom hook, not inline in a component; whether a reviewer finds reading and writing in one place; whether `useLocalStorage` stays generic.
+- **Decision & justification:** `readStorage` sits next to the hook, so reading and writing are in one file; `useReducer` with the initializer moves from the component into `useSavedLocations`, so the component has a single call and no persistence code, and `useLocalStorage` stays generic; the write on the first mount is not suppressed, because it is harmless and saves the value right after hydration; tests check the contents of `localStorage`, not the number of `setItem` calls.
+- **Concepts explained:** an effect that saves a value also runs on the first mount.
+- **TODO:** implement `readStorage`, `useLocalStorage`, `useSavedLocations` and their tests.
+
+## 2026-12-14 - Persistence: hooks implemented
+
+- **Did:** `readStorage` and `useLocalStorage` in `src/hooks/useLocalStorage.ts`, `useSavedLocations` in `src/hooks/useSavedLocations.ts`; tests with `renderHook` cover an empty, broken, foreign and inaccessible storage, restoring with `loading` reset to `idle`, saving every change and a full storage.
+- **Options considered:** return a tuple `[locations, dispatch]` or an object `{ locations, dispatch }`; on `QuotaExceededError` tell the user or ignore it silently; swallow every write error or only `DOMException`. Criteria: whether callers rename the values; whether the hook will return more values; what the user loses when saving fails; a clean console; which errors mean a bug in the code.
+- **Decision & justification:** An object, because the hook will return more than one value later and with the names `locations` and `dispatch` the order cannot be mixed up, there is no reason to rename them like with `useState` (this replaces the tuple from the "file layout" entry); a full storage is ignored silently, because the console must stay clean and the data in memory is not lost, so the user works normally until a reload; only `DOMException` is swallowed, because the value is always an array of cities, so a `TypeError` from `JSON.stringify` (a circular reference or a `BigInt`) is a programmer error that must be visible and goes to the nearest Error Boundary.
+- **Concepts explained:** `renderHook` with `initialProps` and `rerender`; an error thrown inside an effect is caught by the nearest Error Boundary.
+- **TODO:** a test for the rethrown non-`DOMException` error in `useLocalStorage`.
+
+## 2026-12-14 - Persistence: test fixes
+
+- **Did:** a test checks that `useLocalStorage` rethrows a `TypeError` for a value `JSON.stringify` cannot serialize (`BigInt`), with `console.error` silenced so the test output stays clean; the "broken or foreign" storage test is split into two independent tests.
+- **Options considered:** keep both storage cases in one test or split them. Criteria: the first render writes `[]` to storage, so the combined test depended on the order of its lines.
+- **Decision & justification:** Split, following the review remark; no separate justification was asked for this small fix.
+- **Concepts explained:** an error thrown in an effect during `renderHook` is rethrown from the render and also reported through `console.error`.
+- **TODO:** none.
