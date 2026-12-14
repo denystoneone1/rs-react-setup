@@ -5,6 +5,7 @@ import {
   getErrorMessage,
   isAbortError,
   searchCityWeather,
+  settleRequest,
   WeatherApiError,
 } from './openMeteo';
 import {
@@ -125,5 +126,46 @@ describe('error helpers', () => {
     expect(getErrorMessage(new Error('internal stack'))).toBe(
       'Something went wrong while loading the weather. Please try again.',
     );
+  });
+});
+
+describe('settleRequest', () => {
+  it('passes the value or a readable error message', async () => {
+    const onSuccess = vi.fn<(value: number) => void>();
+    const onError = vi.fn<(message: string) => void>();
+    const { signal } = new AbortController();
+
+    await settleRequest(Promise.resolve(7), signal, onSuccess, onError);
+    await settleRequest(
+      Promise.reject(new WeatherApiError('Readable')),
+      signal,
+      onSuccess,
+      onError,
+    );
+
+    expect(onSuccess).toHaveBeenCalledWith(7);
+    expect(onError).toHaveBeenCalledWith('Readable');
+  });
+
+  it('ignores the outcome after the request was aborted', async () => {
+    const onSuccess = vi.fn<(value: number) => void>();
+    const onError = vi.fn<(message: string) => void>();
+    const controller = new AbortController();
+    controller.abort();
+
+    await settleRequest(Promise.resolve(7), controller.signal, onSuccess, onError);
+    await settleRequest(Promise.reject(new Error('late')), controller.signal, onSuccess, onError);
+
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('ignores an abort error', async () => {
+    const onError = vi.fn<(message: string) => void>();
+    const abortError = new DOMException('Aborted', 'AbortError');
+
+    await settleRequest(Promise.reject(abortError), new AbortController().signal, vi.fn(), onError);
+
+    expect(onError).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getErrorMessage, isAbortError, searchCityWeather } from '../api/openMeteo';
+import { searchCityWeather, settleRequest } from '../api/openMeteo';
 import type { Units, WeatherResult } from '../types';
 
 interface SearchRequest {
@@ -28,18 +28,11 @@ export function useWeatherSearch() {
     }
     const controller = new AbortController();
 
-    searchCityWeather(request.city, request.units, controller.signal).then(
-      (result) => {
-        if (!controller.signal.aborted) {
-          setOutcome({ requestId: request.id, status: 'success', result });
-        }
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted || isAbortError(error)) {
-          return;
-        }
-        setOutcome({ requestId: request.id, status: 'error', error: getErrorMessage(error) });
-      },
+    void settleRequest(
+      searchCityWeather(request.city, request.units, controller.signal),
+      controller.signal,
+      (result) => setOutcome({ requestId: request.id, status: 'success', result }),
+      (error) => setOutcome({ requestId: request.id, status: 'error', error }),
     );
 
     return () => controller.abort();

@@ -25,6 +25,27 @@ export function getErrorMessage(error: unknown): string {
   return error instanceof WeatherApiError ? error.message : UNKNOWN_ERROR;
 }
 
+export function settleRequest<T>(
+  request: Promise<T>,
+  signal: AbortSignal,
+  onSuccess: (value: T) => void,
+  onError: (message: string) => void,
+): Promise<void> {
+  return request.then(
+    (value) => {
+      if (!signal.aborted) {
+        onSuccess(value);
+      }
+    },
+    (error: unknown) => {
+      if (signal.aborted || isAbortError(error)) {
+        return;
+      }
+      onError(getErrorMessage(error));
+    },
+  );
+}
+
 async function requestJson(url: string, signal?: AbortSignal): Promise<unknown> {
   let response: Response;
   try {
