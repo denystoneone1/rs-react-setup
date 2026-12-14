@@ -269,3 +269,11 @@
 - **Decision & justification:** a correction entry, because the log must show what was true at each moment instead of being adjusted afterwards.
 - **Concepts explained:** none.
 - **TODO:** none.
+
+## 2026-12-15 - Deploy and pull request
+
+- **Did:** pushed `functional-components_denystoneone1`; CI (`check`) passed, `pages.yml` built and published the task, the site opens at `https://denystoneone1.github.io/rs-react-setup/functional-components/` (search works, the console is clean, favicon and background images load); opened PR #1 into `functional-components` with the task link, a screenshot, the deploy link, dates and a self-assessment of 100 / 100; after review the Penalties section lists every penalty from `docs/TASK.md` with a checkbox, as the PR template asks. This closes the TODO of "Hosting".
+- **Options considered:** none; no decision point.
+- **Decision & justification:** not a decision point; the self-assessment is the student's.
+- **Concepts explained:** after the deadline nothing is pushed to the branch, otherwise the right to appeal is lost.
+- **TODO:** submit the PR link in RS App before the deadline.
