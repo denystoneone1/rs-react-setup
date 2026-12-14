@@ -10,7 +10,11 @@ interface SavedLocationsProps {
 
 export function SavedLocations({ locations, dispatch }: SavedLocationsProps) {
   if (locations.length === 0) {
-    return <p className="hint">No saved locations yet. Search for a city and save it.</p>;
+    return (
+      <p className="hint">
+        <strong>No saved locations yet.</strong> Search for a city and save it.
+      </p>
+    );
   }
 
   return (

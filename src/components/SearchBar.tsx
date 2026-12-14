@@ -31,6 +31,24 @@ function UnitsSelect({ value, onChange }: UnitsSelectProps) {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+    >
+      <circle cx="10" cy="10" r="7" />
+      <path d="m16 16 5 5" />
+    </svg>
+  );
+}
+
 export function SearchBar({ isLoading, onSearch }: SearchBarProps) {
   const [city, setCity] = useState('');
   const [units, setUnits] = useState<Units>('metric');
@@ -57,7 +75,7 @@ export function SearchBar({ isLoading, onSearch }: SearchBarProps) {
             <input
               type="search"
               name="city"
-              placeholder="e.g. Berlin"
+              placeholder="Enter a city name"
               autoComplete="off"
               value={city}
               aria-invalid={validationError ? true : undefined}
@@ -67,6 +85,7 @@ export function SearchBar({ isLoading, onSearch }: SearchBarProps) {
           </label>
           <UnitsSelect value={units} onChange={setUnits} />
           <button type="submit" className="button button--primary" disabled={isLoading}>
+            <SearchIcon />
             {isLoading ? 'Searching...' : 'Search'}
           </button>
         </div>
