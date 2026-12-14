@@ -249,3 +249,23 @@
 - **Decision & justification:** GitHub Pages with each task in its own subfolder: everything stays on GitHub without a new service and account, the deploy runs only after all CI checks pass, the next task can be deployed at once without waiting for the end of the cross-check because task deadlines overlap, and the task 1 link does not change. The deploy is done by `pages.yml` from `main`, so the Pages source stays GitHub Actions, `ci.yml` gets no deploy job, and the `main`-only rule of the `github-pages` environment does not block it, because `workflow_run` runs from the default branch. `base` is not set in `vite.config.ts`, because `--base` on the command line overrides the config.
 - **Concepts explained:** a `workflow_run` workflow runs from the default branch, not from the branch that triggered it; command line options of `vite build` override `vite.config.ts` (checked: with `--base=/rs-react-setup/functional-components/` all paths in `index.html` and CSS start with it); my first answer about two deploy obstacles was wrong, because I had not read `main` before giving it.
 - **TODO:** push the branch and check that CI and `pages.yml` pass and the site opens at `https://denystoneone1.github.io/rs-react-setup/functional-components/`.
+
+## 2026-12-15 - Design touches
+
+- **Did:** a search icon in the Search button (`aria-hidden`, so the button name stays "Search"), the first sentence of the empty saved list text in bold, the input placeholder "Enter a city name".
+- **Options considered:** none; a visual change without a decision point.
+- **Decision & justification:** not a decision point.
+- **Concepts explained:** an icon with `aria-hidden` does not change the accessible name of the button.
+- **TODO:** none.
+
+## 2026-12-15 - Log corrections
+
+- **Did:** the student read the log and found open TODOs that are already done and wording that does not match the code; this entry closes and corrects them, the earlier entries stay as written.
+  - "Open-Meteo client: errors are thrown": the TODO about checking `controller.signal.aborted` before `isAbortError` is done; the check lives in `settleRequest` in `src/api/openMeteo.ts`, which both hooks use.
+  - "Test strategy": the TODO about testing `formatTime` together with `WeatherCard` is done; `WeatherCard.test.tsx` checks "Updated at 09:05".
+  - "Error Boundary" and "Error Boundary: generic fallback": the boundary is not around the whole `App` but inside `App`, around `WeatherDashboard`; this is the placement decided in "Dashboard assembly".
+  - "Hosting": the design touches listed there are not part of hosting; they are recorded in "Design touches".
+- **Options considered:** rewrite the old entries in place, or add a correction entry and keep the old entries as they were at the time.
+- **Decision & justification:** a correction entry, because the log must show what was true at each moment instead of being adjusted afterwards.
+- **Concepts explained:** none.
+- **TODO:** none.
