@@ -69,13 +69,12 @@ describe('App search flow', () => {
 });
 
 describe('App saved locations', () => {
-  it('saves the current result and prevents duplicates', async () => {
+  it('saves the current result and disables saving it again', async () => {
     mockWeatherApi(21, 0);
     render(<App />);
 
     expect(screen.getByText(/No saved locations yet/u)).toBeInTheDocument();
-    await searchFor('Berlin');
-    const user = userEvent.setup();
+    const user = await searchFor('Berlin');
     await user.click(await screen.findByRole('button', { name: 'Save location' }));
 
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
@@ -88,8 +87,7 @@ describe('App saved locations', () => {
     mockWeatherApi(21, 0);
     render(<App />);
 
-    await searchFor('Berlin');
-    const user = userEvent.setup();
+    const user = await searchFor('Berlin');
     await user.click(await screen.findByRole('button', { name: 'Save location' }));
     await user.click(screen.getByRole('button', { name: 'Remove Berlin (°C)' }));
 
@@ -103,8 +101,7 @@ describe('App persistence', () => {
     mockWeatherApi(21, 0);
     const { unmount } = render(<App />);
 
-    await searchFor('Berlin');
-    const user = userEvent.setup();
+    const user = await searchFor('Berlin');
     await user.click(await screen.findByRole('button', { name: 'Save location' }));
     unmount();
     render(<App />);
