@@ -161,3 +161,11 @@
 - **Decision & justification:** Keep `<search>` and do not query the landmark in tests: an explicit role breaks the linter in both places (`prefer-tag-over-role` on the form, `no-redundant-roles` on `<search>`), and tests find the field with `getByRole('searchbox', { name: 'City' })`.
 - **Concepts explained:** RTL computes roles through aria-query, which can lag behind browsers; `<input type="search">` has the `searchbox` role.
 - **TODO:** none.
+
+## 2026-12-14 - SearchBar: implemented
+
+- **Did:** `src/components/SearchBar.tsx` with a controlled city field (`type="search"`, label "City"), a `UnitsSelect` (label "Units"), `<form onSubmit>` inside `<search>`, the "Please enter a city name." message with `aria-invalid` and `aria-describedby`, and the Search button disabled while `isLoading`; `isUnits` moved to `src/utils/isUnits.ts` and shared with the storage validator; tests type the callback with `ComponentProps<typeof SearchBar>['onSearch']`; a test that did not prove the input was controlled was removed, and the unused `noValidate` was dropped.
+- **Options considered:** keep Search enabled while a search is loading or disable it; clear the validation message on every keystroke or on the next valid submit. Criteria: a second parallel search; what the message explains; extra logic in `onChange`.
+- **Decision & justification:** Search is disabled while loading, so a second press cannot start a parallel search: while there is no answer the form cannot be submitted again; the validation message stays until the next submit with a non-empty city, because it explains why the last submit did nothing, and clearing it on every keystroke would add extra logic to `onChange`.
+- **Concepts explained:** a test should fail when the behavior it names is broken (an uncontrolled input would also show typed text); implicit submission with Enter does nothing when the form's submit button is disabled.
+- **TODO:** `useWeatherSearch` still needs its own cleanup (abort on unmount and on a new search); the disabled button does not replace it.
