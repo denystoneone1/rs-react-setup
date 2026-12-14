@@ -16,6 +16,12 @@ describe('WeatherCard', () => {
     expect(card).toHaveTextContent('Updated at 09:05');
   });
 
+  it('omits the country line when the country is unknown', () => {
+    render(<WeatherCard name="Berlin" units="metric" weather={weather} />);
+
+    expect(screen.getByRole('heading', { name: 'Berlin' }).nextElementSibling).toBeNull();
+  });
+
   it('shows the temperature in imperial units', () => {
     render(<WeatherCard name="Berlin" units="imperial" weather={weather} />);
 
