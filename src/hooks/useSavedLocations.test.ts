@@ -23,12 +23,20 @@ describe('useSavedLocations: start', () => {
     expect(result.current.locations).toEqual([makeLocation({ status: 'idle' })]);
   });
 
-  it('starts with an empty list when stored data is broken or foreign', () => {
+  it('starts with an empty list when stored data is broken', () => {
     storeRaw('{not json');
-    expect(renderHook(() => useSavedLocations()).result.current.locations).toEqual([]);
 
+    const { result } = renderHook(() => useSavedLocations());
+
+    expect(result.current.locations).toEqual([]);
+  });
+
+  it('starts with an empty list when stored data has a foreign shape', () => {
     storeRaw(JSON.stringify([{ name: 42 }]));
-    expect(renderHook(() => useSavedLocations()).result.current.locations).toEqual([]);
+
+    const { result } = renderHook(() => useSavedLocations());
+
+    expect(result.current.locations).toEqual([]);
   });
 });
 

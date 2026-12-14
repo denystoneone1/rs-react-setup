@@ -60,4 +60,10 @@ describe('useLocalStorage', () => {
 
     expect(() => rerender({ value: 2 })).not.toThrow();
   });
+
+  it('rethrows a value that cannot be serialized', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(() => renderHook(() => useLocalStorage('key', BigInt(1)))).toThrow(TypeError);
+  });
 });
