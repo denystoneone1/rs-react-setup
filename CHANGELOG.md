@@ -201,3 +201,11 @@
 - **Decision & justification:** One effect per item: each item owns its request, when it is removed it unmounts and the effect cleanup aborts its request by itself, and requests for different cities run independently, while one hook in the parent would have to keep a map of controllers by id and abort a request on removal by hand; separate markup on purpose: a list item is compact (units badge, "No weather data yet.", loader and error inside, its own button labels), and moving all that into `WeatherCard` would fill it with optional props; keep `dispatch`, because the item drives the whole loading cycle (`refetchRequested`, `fetchSucceeded`, `fetchFailed`, `removed`), which would be four callback props, and `dispatch` is stable and does not rerun the effect; extract the shared response handling, because both hooks handle the answer the same way (the `aborted` check, `isAbortError`, `getErrorMessage`) and differ only in the request and in what they do with the result.
 - **Concepts explained:** an effect inside a list item is cleaned up when the item unmounts, so removing one item aborts only its own request.
 - **TODO:** extract the shared handling into one function (planned as `settleRequest(request, signal, onSuccess, onError)` in `openMeteo.ts`); after that the abort branch of the error handler is covered by the "ignores a stale error" test of `useWeatherSearch`.
+
+## 2026-12-14 - Shared response handling: settleRequest
+
+- **Did:** `settleRequest(request, signal, onSuccess, onError)` in `src/api/openMeteo.ts` ignores the outcome after an abort and turns errors into readable messages; `useWeatherSearch` and `useSavedLocationFetch` call it instead of two copies of the same `then` handlers; its own tests cover success, a readable error, an outcome after abort and an `AbortError`.
+- **Options considered:** decided in "Saved locations list and per-item refetch".
+- **Decision & justification:** see that entry: both hooks handle the answer the same way and differ only in the request and in what they do with the result.
+- **Concepts explained:** none.
+- **TODO:** none; the abort branch of the error handler is now covered.
