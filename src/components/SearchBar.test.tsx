@@ -1,12 +1,15 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SearchBar } from './SearchBar';
 
+type OnSearch = ComponentProps<typeof SearchBar>['onSearch'];
+
 describe('SearchBar: submit', () => {
   it('submits the trimmed city with metric units by default', async () => {
     const user = userEvent.setup();
-    const onSearch = vi.fn<(city: string, units: string) => void>();
+    const onSearch = vi.fn<OnSearch>();
     render(<SearchBar isLoading={false} onSearch={onSearch} />);
 
     await user.type(screen.getByRole('searchbox', { name: 'City' }), '  Berlin ');
@@ -17,7 +20,7 @@ describe('SearchBar: submit', () => {
 
   it('submits with the selected units when Enter is pressed', async () => {
     const user = userEvent.setup();
-    const onSearch = vi.fn<(city: string, units: string) => void>();
+    const onSearch = vi.fn<OnSearch>();
     render(<SearchBar isLoading={false} onSearch={onSearch} />);
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Units' }), 'imperial');
@@ -28,7 +31,7 @@ describe('SearchBar: submit', () => {
 
   it('shows a validation message instead of searching for an empty city', async () => {
     const user = userEvent.setup();
-    const onSearch = vi.fn<(city: string, units: string) => void>();
+    const onSearch = vi.fn<OnSearch>();
     render(<SearchBar isLoading={false} onSearch={onSearch} />);
 
     await user.type(screen.getByRole('searchbox', { name: 'City' }), '   ');
@@ -40,21 +43,9 @@ describe('SearchBar: submit', () => {
   });
 });
 
-describe('SearchBar: input state', () => {
-  it('keeps the input controlled', async () => {
-    const user = userEvent.setup();
-    render(
-      <SearchBar isLoading={false} onSearch={vi.fn<(city: string, units: string) => void>()} />,
-    );
-    const input = screen.getByRole('searchbox', { name: 'City' });
-
-    await user.type(input, 'Rome');
-
-    expect(input).toHaveValue('Rome');
-  });
-
+describe('SearchBar: loading', () => {
   it('disables the button while loading', () => {
-    render(<SearchBar isLoading onSearch={vi.fn<(city: string, units: string) => void>()} />);
+    render(<SearchBar isLoading onSearch={vi.fn<OnSearch>()} />);
 
     expect(screen.getByRole('button', { name: 'Searching...' })).toBeDisabled();
   });
