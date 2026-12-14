@@ -6,14 +6,14 @@ interface ErrorBoundaryProps {
 }
 
 interface ErrorBoundaryState {
-  error: Error | null;
+  hasError: boolean;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { error: null };
+  state: ErrorBoundaryState = { hasError: false };
 
-  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
-    return { error: error instanceof Error ? error : new Error(String(error)) };
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
@@ -21,17 +21,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   handleReset = () => {
-    this.setState({ error: null });
+    this.setState({ hasError: false });
   };
 
   render() {
-    const { error } = this.state;
-
-    if (error) {
+    if (this.state.hasError) {
       return (
         <div className="error-fallback" role="alert">
           <h2 className="error-fallback__title">Something went wrong.</h2>
-          <p className="error-fallback__message">{error.message}</p>
+          <p className="error-fallback__message">Please try again.</p>
           <button type="button" className="button button--primary" onClick={this.handleReset}>
             Try again
           </button>

@@ -23,7 +23,7 @@ describe('ErrorBoundary: rendering', () => {
     expect(screen.getByText('All good')).toBeInTheDocument();
   });
 
-  it('handles non-error values thrown by children', () => {
+  it('shows the fallback for non-error values thrown by children', () => {
     silenceConsoleError();
 
     render(
@@ -32,7 +32,8 @@ describe('ErrorBoundary: rendering', () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('plain string');
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('plain string');
   });
 });
 
@@ -49,7 +50,7 @@ describe('ErrorBoundary: crash and recovery', () => {
     await user.click(screen.getByRole('button', { name: 'Throw test error' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.');
-    expect(screen.getByRole('alert')).toHaveTextContent('Test error thrown by');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Test error thrown by');
     expect(consoleError).toHaveBeenCalledWith(
       'ErrorBoundary caught an error:',
       expect.any(Error),
