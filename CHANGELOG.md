@@ -209,3 +209,19 @@
 - **Decision & justification:** see that entry: both hooks handle the answer the same way and differ only in the request and in what they do with the result.
 - **Concepts explained:** none.
 - **TODO:** none; the abort branch of the error handler is now covered.
+
+## 2026-12-14 - Error Boundary
+
+- **Did:** `src/components/ErrorBoundary.tsx` (class component with `getDerivedStateFromError`, `componentDidCatch` logging to `console.error`, a fallback with a "Try again" button that resets the state) and `src/components/CrashTestButton.tsx`, which sets a flag in a click handler and throws on the next render; tests cover normal rendering, a thrown non-`Error` value, the fallback with logging, and recovery.
+- **Options considered:** one boundary around the whole `App` or boundaries around separate blocks; show `error.message` in the fallback or a general text; recover by resetting the boundary state or by reloading the page; throw in the click handler or during render; log to `console.error` or keep the console silent. Criteria: what keeps working for the user when one block fails; technical details in the UI; whether the component crashes again right after a reset; what an Error Boundary can catch; "the error is logged" (Feature 7) vs "the console stays clean" (Feature 3). Reading: React docs, catching rendering errors with an Error Boundary.
+- **Decision & justification:** One boundary around the whole `App`: the app is small, any render error replaces the dashboard with the fallback, and boundaries around separate blocks would add code without benefit for the task; a general text in the fallback, so the user sees no technical details, the same as in the API client, while the error with its stack goes to the console through `componentDidCatch`; recovery by resetting the state re-renders the tree without reloading the page, saved cities come back from `localStorage` anyway, and the test button mounts again with `shouldThrow = false` so it does not crash at once; the error is thrown during render, because an Error Boundary catches only errors in rendering and lifecycle methods, not in event handlers, so the handler only sets `shouldThrow`; "the console stays clean" is about normal work of the app, `console.error` is written only when something really crashed or the user pressed the test button, and Feature 7 requires the error to be logged.
+- **Concepts explained:** an Error Boundary does not catch errors in event handlers, async code or itself; in React 19 a caught error is also reported to the console by React, so development shows two entries for one error.
+- **TODO:** remove `error.message` from the fallback and show a general text such as "Something went wrong. Try again."; store `hasError` instead of the error itself; in `ErrorBoundary.test.tsx` check the general text instead of "Test error thrown by" and "plain string"; place the boundary around `App` in `main.tsx` or `App.tsx`.
+
+## 2026-12-14 - Error Boundary: generic fallback
+
+- **Did:** the boundary state is `hasError` instead of the error; `getDerivedStateFromError` just returns `{ hasError: true }`; the fallback shows "Something went wrong." and "Please try again." without `error.message`; tests check the general text and that neither the thrown string nor the test error text is shown.
+- **Options considered:** decided in "Error Boundary".
+- **Decision & justification:** see that entry: the user sees no technical details, the error goes to the console through `componentDidCatch`.
+- **Concepts explained:** a negative assertion (`not.toHaveTextContent`) proves that technical details do not leak into the UI.
+- **TODO:** place the boundary around `App`.
